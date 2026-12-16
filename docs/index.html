@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PawFund: help the pets who wait longest</title>
+<style>
+:root{--bg:#eef5f3;--card:#fff;--ink:#14302c;--accent:#0b6e62;--tag:#ffcb3d;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#10201e;--card:#19302d;--ink:#e8f3f0;--accent:#5ecbb8;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Trebuchet MS",sans-serif}
+main{max-width:640px;margin:auto;padding:20px}
+h1{font-size:1.9rem;line-height:1.2}
+form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:grid;gap:4px}
+input,select,button{font:inherit;padding:8px;border:1px solid var(--accent);border-radius:6px;background:var(--card);color:var(--ink)}
+.wide{grid-column:1/-1}
+button{cursor:pointer;background:var(--accent);color:var(--bg)}
+#result{margin-top:24px;background:var(--card);padding:20px;border-radius:40px 8px 8px 8px;border-left:10px solid var(--tag)}
+meter{width:100%;height:20px}
+#tiers button{margin:4px}
+</style></head><body><main>
+<h1>Which pet needs your help while waiting for a home?</h1>
+<p id="note">Loading model…</p>
+<form id="f">
+<label>Name<input name="name" value="Milo" maxlength="30"></label>
+<label>Animal<select name="Type"><option value="1">Dog</option><option value="2">Cat</option></select></label>
+<label>Age (months)<input type="number" name="Age" min="0" max="300" value="36"></label>
+<label>Gender<select name="Gender"><option value="1">Male</option><option value="2">Female</option></select></label>
+<label>Size<select name="MaturitySize"><option value="1">Small</option><option value="2" selected>Medium</option><option value="3">Large</option><option value="4">Extra large</option></select></label>
+<label>Fur<select name="FurLength"><option value="1">Short</option><option value="2">Medium</option><option value="3">Long</option></select></label>
+<label>Vaccinated<select name="Vaccinated"><option value="1">Yes</option><option value="2">No</option><option value="3">Not sure</option></select></label>
+<label>Sterilised<select name="Sterilized"><option value="1">Yes</option><option value="2">No</option><option value="3">Not sure</option></select></label>
+<label>Health<select name="Health"><option value="1">Healthy</option><option value="2">Minor injury</option><option value="3">Serious injury</option></select></label>
+<label>Animals in listing<input type="number" name="Quantity" min="1" max="20" value="1"></label>
+<label>Adoption fee (RM)<input type="number" name="Fee" min="0" value="0"></label>
+<label>Photos<input type="number" name="PhotoAmt" min="0" max="30" value="1"></label>
+<label>Videos<input type="number" name="VideoAmt" min="0" max="10" value="0"></label>
+<label class="wide">Description<input name="Description" value="Friendly dog looking for a home."></label>
+<button class="wide">Check funding need</button>
+</form>
+<section id="result" hidden aria-live="polite">
+<h2 id="title"></h2><meter id="m" min="0" max="1" low="0.4" high="0.65" optimum="0"></meter>
+<p id="text"></p><div id="tiers"></div><p id="paid" role="status"></p>
+</section>
+</main><script>
+let model=null;const $=id=>document.getElementById(id);
+fetch("model.json").then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{model=j;
+$("note").textContent=j.synthetic?"Test model trained on synthetic data. Scores are not real.":"Estimates come from past adoption listings."})
+.catch(()=>$("note").textContent="model.json not found. Run the notebook, put the file beside this page, and open the page through a web server.");
+$("f").onsubmit=e=>{e.preventDefault();if(!model)return;
+const d=Object.fromEntries(new FormData(e.target));d.DescLen=d.Description.length;
+const z=model.features.reduce((s,k,i)=>s+model.coef[i]*((+d[k]-model.mean[i])/model.scale[i]),model.intercept);
+const p=1/(1+Math.exp(-z));
+$("result").hidden=false;$("m").value=p;$("paid").textContent="";
+$("title").textContent=(d.name||"This pet")+": "+Math.round(p*100)+"% chance of waiting over 30 days";
+$("text").textContent=(p>.65?"High priority for sponsorship.":p>.4?"Could use some support.":"Likely to find a home sooner.")+(+d.PhotoAmt<3?" Adding more clear photos may help the listing.":"");
+const base=p>.65?15:p>.4?10:5;$("tiers").replaceChildren(...[base,base*2,base*4].map(a=>{const b=document.createElement("button");b.textContent="Give RM"+a;
+b.onclick=()=>$("paid").textContent="Demo only: a RM"+a+" gift was simulated. No money moved.";return b}));};
+</script></body></html>
