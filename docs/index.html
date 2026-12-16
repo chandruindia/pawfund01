@@ -45,7 +45,9 @@ $("note").textContent=j.synthetic?"Test model trained on synthetic data. Scores 
 .catch(()=>$("note").textContent="model.json not found. Run the notebook, put the file beside this page, and open the page through a web server.");
 $("f").onsubmit=e=>{e.preventDefault();if(!model)return;
 const d=Object.fromEntries(new FormData(e.target));d.DescLen=d.Description.length;
-const z=model.features.reduce((s,k,i)=>s+model.coef[i]*((+d[k]-model.mean[i])/model.scale[i]),model.intercept);
+if(!model.trees){$("note").textContent="This is the old model.json. Upload the new one.";return}
+const x=model.features.map(k=>+d[k]);
+const z=model.trees.reduce((s,t)=>{let n=t[0];while(n.length>1)n=t[x[n[0]]<=n[1]?n[2]:n[3]];return s+n[0]},model.base);
 const p=1/(1+Math.exp(-z));
 $("result").hidden=false;$("m").value=p;$("paid").textContent="";
 $("title").textContent=(d.name||"This pet")+": "+Math.round(p*100)+"% chance of waiting over 30 days";
